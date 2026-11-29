@@ -19,7 +19,7 @@ Fields:
 - **Tags** — comma-separated, shown as chips.
 - **Language** — `en` or `es`. The post’s primary language for **title**, **excerpt**, and **content**.
 - **Translation** — optional block in the admin (title, excerpt, content, and alternate slug). Store the other language here so one row can serve both EN and ES. The blog’s EN/ES toggle switches between primary and translation when translation fields are filled; otherwise readers only see the primary language (existing single-language posts behave the same as before).
-- **Source** — `Personal note` or `Dispatch`. The public Notes page shows personal notes by default; readers can toggle either source.
+- **Source** — `Personal note` or `Dispatch`. The public Notes page and the home “Latest from the blog” section show personal notes by default; on Notes, readers can toggle either source.
 - **LinkedIn URL** — optional. If a post started life as a LinkedIn post, paste
   the URL and the post page links back to it ("Also on LinkedIn").
 - **Published date** — controls sort order in the list (newest first).

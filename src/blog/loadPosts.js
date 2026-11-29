@@ -81,14 +81,21 @@ export const fetchPosts = async () => {
     return (data || []).map(mapRow);
 };
 
-export const fetchLatestPosts = async (limit = 3) => {
+export const fetchLatestPosts = async (limit = 3, { source = 'personal' } = {}) => {
     const { supabase, BLOG_TABLE } = await loadBlogClient();
-    const { data, error } = await supabase
+    let query = supabase
         .from(BLOG_TABLE)
         .select('*')
         .eq('published', true)
-        .order('published_at', { ascending: false })
-        .limit(limit);
+        .order('published_at', { ascending: false, nullsFirst: false });
+
+    if (source === 'personal') {
+        query = query.or('source.eq.personal,source.is.null');
+    } else if (source === 'dispatch') {
+        query = query.eq('source', 'dispatch');
+    }
+
+    const { data, error } = await query.limit(limit);
     if (error) {
         console.error('Failed to load latest posts', error);
         return [];
