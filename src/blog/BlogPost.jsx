@@ -3,7 +3,7 @@ import { useParams, Link, Navigate } from 'react-router-dom';
 import { marked } from 'marked';
 import { Linkedin } from 'lucide-react';
 import BlogLayout from './BlogLayout';
-import { fetchPostBySlug } from './loadPosts';
+import { fetchPostBySlug, localizePost } from './loadPosts';
 import { applyDocumentHead, SITE, DEFAULT_OG } from '../lib/documentHead';
 
 const COPY = {
@@ -23,7 +23,8 @@ const formatDate = (date, lang) => {
 const BlogPost = ({ lang, setLang, theme, toggleTheme }) => {
     const { slug } = useParams();
     const [post, setPost] = useState(undefined); // undefined = loading, null = not found
-    const html = useMemo(() => (post ? marked.parse(post.content) : ''), [post]);
+    const display = useMemo(() => (post ? localizePost(post, lang) : null), [post, lang]);
+    const html = useMemo(() => (display ? marked.parse(display.content) : ''), [display]);
     const t = COPY[lang] || COPY.en;
 
     useEffect(() => {
@@ -32,19 +33,23 @@ const BlogPost = ({ lang, setLang, theme, toggleTheme }) => {
     }, [slug]);
 
     useEffect(() => {
-        if (!post) return;
-        const title = `${post.title} — Agustín Gugliuzza`;
-        const description = post.excerpt || post.title;
-        const ogImage = post.thumbnail || DEFAULT_OG;
+        if (post?.entryLang) setLang(post.entryLang);
+    }, [post?.id, post?.entryLang, setLang]);
+
+    useEffect(() => {
+        if (!display) return;
+        const title = `${display.title} — Agustín Gugliuzza`;
+        const description = display.excerpt || display.title;
+        const ogImage = display.thumbnail || DEFAULT_OG;
         applyDocumentHead({
             title,
             description,
-            canonical: `${SITE}/blog/${slug}`,
+            canonical: `${SITE}/blog/${post.slug}`,
             ogImage,
             ogType: 'article',
             locale: lang === 'es' ? 'es_ES' : 'en_US'
         });
-    }, [post, slug, lang]);
+    }, [display, post, slug, lang]);
 
     if (post === undefined) return null;
     if (!post) return <Navigate to="/blog" replace />;
@@ -54,12 +59,12 @@ const BlogPost = ({ lang, setLang, theme, toggleTheme }) => {
             <div className="blog-shell">
                 <article>
                     <div className="blog-post-meta">
-                        <span>{formatDate(post.date, lang)}</span>
-                        {post.tags.map((tag) => (
+                        <span>{formatDate(display.date, lang)}</span>
+                        {display.tags.map((tag) => (
                             <span className="blog-tag" key={tag}>{tag}</span>
                         ))}
                     </div>
-                    <h1 className="blog-post-title">{post.title}</h1>
+                    <h1 className="blog-post-title">{display.title}</h1>
                     <div className="blog-post-body" dangerouslySetInnerHTML={{ __html: html }} />
                 </article>
 

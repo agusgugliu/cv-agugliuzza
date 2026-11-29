@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BlogLayout from './BlogLayout';
-import { fetchPosts } from './loadPosts';
+import { fetchPosts, localizePost } from './loadPosts';
 import { applyDocumentHead, SITE } from '../lib/documentHead';
 
 const COPY = {
@@ -103,25 +103,28 @@ const BlogList = ({ lang, setLang, theme, toggleTheme }) => {
                     <p className="blog-empty">{t.emptyFiltered}</p>
                 ) : (
                     <div className="blog-list">
-                        {visiblePosts.map((post) => (
+                        {visiblePosts.map((post) => {
+                            const item = localizePost(post, lang);
+                            return (
                             <Link className="blog-list-item" key={post.slug} to={`/blog/${post.slug}`}>
-                                {post.thumbnail && (
+                                {item.thumbnail && (
                                     <div className="blog-list-thumb">
-                                        <img src={post.thumbnail} alt="" loading="lazy" />
+                                        <img src={item.thumbnail} alt="" loading="lazy" />
                                     </div>
                                 )}
                                 <div className="blog-list-body">
                                     <div className="blog-list-meta">
-                                        <span>{formatDate(post.date, lang)}</span>
-                                        {post.tags.map((tag) => (
+                                        <span>{formatDate(item.date, lang)}</span>
+                                        {item.tags.map((tag) => (
                                             <span className="blog-tag" key={tag}>{tag}</span>
                                         ))}
                                     </div>
-                                    <h2 className="blog-list-title">{post.title}</h2>
-                                    {post.excerpt && <p className="blog-list-excerpt">{post.excerpt}</p>}
+                                    <h2 className="blog-list-title">{item.title}</h2>
+                                    {item.excerpt && <p className="blog-list-excerpt">{item.excerpt}</p>}
                                 </div>
                             </Link>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
             </div>

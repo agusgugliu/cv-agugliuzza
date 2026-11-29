@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { fetchLatestPosts } from '../blog/loadPosts';
+import { fetchLatestPosts, localizePost } from '../blog/loadPosts';
 import Collapsible from './Collapsible';
 
 const COPY = {
@@ -65,7 +65,9 @@ const LatestPosts = ({ lang }) => {
             <Panel>
             {posts === null ? null : (
                 <div className="pm-posts-grid">
-                    {posts.map((post) => (
+                    {posts.map((post) => {
+                        const item = localizePost(post, lang);
+                        return (
                         <motion.div
                             key={post.slug}
                             initial={{ opacity: 0, y: 16 }}
@@ -74,19 +76,20 @@ const LatestPosts = ({ lang }) => {
                             transition={{ duration: 0.45 }}
                         >
                             <Link className="pm-post" to={`/blog/${post.slug}`}>
-                                {post.thumbnail && (
+                                {item.thumbnail && (
                                     <div className="pm-post-thumb">
-                                        <img src={post.thumbnail} alt="" loading="lazy" />
+                                        <img src={item.thumbnail} alt="" loading="lazy" />
                                     </div>
                                 )}
                                 <div className="pm-post-body">
-                                    <span className="pm-post-date">{formatDate(post.date, lang)}</span>
-                                    <h3 className="pm-post-title">{post.title}</h3>
-                                    {post.excerpt && <p className="pm-post-excerpt">{post.excerpt}</p>}
+                                    <span className="pm-post-date">{formatDate(item.date, lang)}</span>
+                                    <h3 className="pm-post-title">{item.title}</h3>
+                                    {item.excerpt && <p className="pm-post-excerpt">{item.excerpt}</p>}
                                 </div>
                             </Link>
                         </motion.div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
             </Panel>

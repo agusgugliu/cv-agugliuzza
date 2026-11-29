@@ -24,8 +24,15 @@ const emptyForm = () => ({
     published_at: today(),
     published: true,
     content: '',
+    title_i18n: '',
+    excerpt_i18n: '',
+    slug_i18n: '',
+    content_i18n: '',
     slugTouched: false
 });
+
+const translationLabel = (lang) =>
+    lang === 'es' ? 'Translation (English)' : 'Translation (Spanish)';
 
 const AdminBlog = () => {
     const [session, setSession] = useState(undefined); // undefined = checking
@@ -102,6 +109,10 @@ const AdminBlog = () => {
             published_at: post.published_at || today(),
             published: post.published,
             content: post.content,
+            title_i18n: post.title_i18n || '',
+            excerpt_i18n: post.excerpt_i18n || '',
+            slug_i18n: post.slug_i18n || '',
+            content_i18n: post.content_i18n || '',
             slugTouched: true
         });
     };
@@ -137,7 +148,11 @@ const AdminBlog = () => {
             linkedin_url: form.linkedin_url.trim() || null,
             published_at: form.published_at || null,
             published: form.published,
-            content: form.content
+            content: form.content,
+            title_i18n: form.title_i18n.trim() || null,
+            excerpt_i18n: form.excerpt_i18n.trim() || null,
+            slug_i18n: form.slug_i18n.trim() ? slugify(form.slug_i18n) : null,
+            content_i18n: form.content_i18n.trim() || null
         };
         const query = form.id
             ? supabase.from(BLOG_TABLE).update(payload).eq('id', form.id)
@@ -358,6 +373,37 @@ const AdminBlog = () => {
                             onChange={(e) => setForm((f) => ({ ...f, published: e.target.checked }))}
                         />
                     </label>
+                    <p className="pm-rev-sub">{translationLabel(form.lang)} (optional — shown when readers toggle EN/ES)</p>
+                        <label>
+                            <span>Translation title</span>
+                            <input
+                                value={form.title_i18n}
+                                onChange={(e) => setForm((f) => ({ ...f, title_i18n: e.target.value }))}
+                            />
+                        </label>
+                        <label>
+                            <span>Translation slug (alternate URL)</span>
+                            <input
+                                value={form.slug_i18n}
+                                onChange={(e) => setForm((f) => ({ ...f, slug_i18n: e.target.value }))}
+                                placeholder="e.g. coming-back-is-not-going-back"
+                            />
+                        </label>
+                        <label>
+                            <span>Translation excerpt</span>
+                            <input
+                                value={form.excerpt_i18n}
+                                onChange={(e) => setForm((f) => ({ ...f, excerpt_i18n: e.target.value }))}
+                            />
+                        </label>
+                        <label>
+                            <span>Translation content (markdown)</span>
+                            <textarea
+                                rows={12}
+                                value={form.content_i18n}
+                                onChange={(e) => setForm((f) => ({ ...f, content_i18n: e.target.value }))}
+                            />
+                        </label>
                     <label>
                         <div className="pm-admin-head" style={{ margin: 0 }}>
                             <span>Content (markdown)</span>

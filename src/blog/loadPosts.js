@@ -11,6 +11,38 @@ const firstImage = (content) => {
     return match ? match[1] : null;
 };
 
+export const otherLang = (lang) => (lang === 'es' ? 'en' : 'es');
+
+export const hasTranslation = (post) =>
+    Boolean(
+        (post?.titleI18n && post.titleI18n.trim()) ||
+        (post?.contentI18n && post.contentI18n.trim())
+    );
+
+/** Pick title / excerpt / body for the UI language; fall back to the row's primary fields. */
+export const localizePost = (post, uiLang) => {
+    if (!post) return post;
+    const primary = post.lang || 'en';
+    const useTranslation = uiLang !== primary && hasTranslation(post);
+    if (!useTranslation) {
+        return {
+            ...post,
+            title: post.title,
+            excerpt: post.excerpt,
+            content: post.content,
+            thumbnail: post.thumbnail ?? firstImage(post.content)
+        };
+    }
+    const content = post.contentI18n || post.content;
+    return {
+        ...post,
+        title: post.titleI18n || post.title,
+        excerpt: post.excerptI18n != null && post.excerptI18n !== '' ? post.excerptI18n : post.excerpt,
+        content,
+        thumbnail: firstImage(content)
+    };
+};
+
 const mapRow = (row) => ({
     id: row.id,
     slug: row.slug,
@@ -22,8 +54,18 @@ const mapRow = (row) => ({
     lang: row.lang || 'en',
     source: row.source === 'dispatch' ? 'dispatch' : 'personal',
     linkedin: row.linkedin_url || null,
+    titleI18n: row.title_i18n || null,
+    excerptI18n: row.excerpt_i18n || null,
+    contentI18n: row.content_i18n || null,
+    slugI18n: row.slug_i18n || null,
     thumbnail: firstImage(row.content)
 });
+
+const mapFetchError = (error) => {
+    if (!error) return false;
+    const msg = `${error.message || ''} ${error.details || ''}`.toLowerCase();
+    return msg.includes('title_i18n') || msg.includes('slug_i18n') || msg.includes('content_i18n');
+};
 
 export const fetchPosts = async () => {
     const { supabase, BLOG_TABLE } = await loadBlogClient();
@@ -62,6 +104,27 @@ export const fetchPostBySlug = async (slug) => {
         .eq('slug', slug)
         .eq('published', true)
         .maybeSingle();
-    if (error || !data) return null;
-    return mapRow(data);
+    if (!error && data) {
+        return { ...mapRow(data), entryLang: null };
+    }
+
+    const { data: alt, error: altError } = await supabase
+        .from(BLOG_TABLE)
+        .select('*')
+        .eq('slug_i18n', slug)
+        .eq('published', true)
+        .maybeSingle();
+
+    if (altError) {
+        if (!mapFetchError(altError)) {
+            console.error('Failed to load post by alternate slug', altError);
+        }
+        return null;
+    }
+    if (!alt) return null;
+
+    return {
+        ...mapRow(alt),
+        entryLang: otherLang(alt.lang || 'en')
+    };
 };
