@@ -46,6 +46,34 @@ const hreflangsForBlog = () => [
     { hreflang: 'x-default', href: `${SITE}/blog` }
 ];
 
+const Home = ({ mode, setMode, lang, setLang, theme, toggleTheme }) => {
+    if (mode === 'cv') {
+        return (
+            <CVMode
+                lang={lang}
+                setLang={setLang}
+                onSwitchToPortfolio={() => {
+                    setMode('portfolio');
+                    window.scrollTo({ top: 0 });
+                }}
+            />
+        );
+    }
+
+    return (
+        <Portfolio
+            lang={lang}
+            setLang={setLang}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            onSwitchToCV={() => {
+                setMode('cv');
+                window.scrollTo({ top: 0 });
+            }}
+        />
+    );
+};
+
 const App = () => {
     const initial = getInitialState();
     const location = useLocation();
@@ -112,34 +140,7 @@ const App = () => {
 
     const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 
-    const Home = () => {
-        if (mode === 'cv') {
-            return (
-                <CVMode
-                    lang={lang}
-                    setLang={setLang}
-                    onSwitchToPortfolio={() => {
-                        setMode('portfolio');
-                        window.scrollTo({ top: 0 });
-                    }}
-                />
-            );
-        }
-
-        return (
-            <Portfolio
-                lang={lang}
-                setLang={setLang}
-                theme={theme}
-                toggleTheme={toggleTheme}
-                onSwitchToCV={() => {
-                    setMode('cv');
-                    window.scrollTo({ top: 0 });
-                }}
-            />
-        );
-    };
-
+    const homeProps = { mode, setMode, lang, setLang, theme, toggleTheme };
     const blogProps = { lang, setLang, theme, toggleTheme };
 
     return (
@@ -148,8 +149,8 @@ const App = () => {
                 <Route path="/blog" element={<BlogList {...blogProps} />} />
                 <Route path="/blog/:slug" element={<BlogPost {...blogProps} />} />
                 <Route path="/admin/blog" element={<AdminBlog />} />
-                <Route path="/es/*" element={<Home />} />
-                <Route path="*" element={<Home />} />
+                <Route path="/es/*" element={<Home {...homeProps} />} />
+                <Route path="*" element={<Home {...homeProps} />} />
             </Routes>
         </Suspense>
     );
