@@ -101,13 +101,14 @@ export function FoldButton({
     );
 }
 
-export function SectionPanel({ id, open, children, className = '', ariaLabelledBy }) {
+export function SectionPanel({ id, open, children, className = '', ariaLabelledBy, ariaLabel }) {
     return (
         <div
             id={id}
             className={`pm-section-panel${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
             role="region"
-            aria-labelledby={ariaLabelledBy}
+            aria-labelledby={ariaLabel ? undefined : ariaLabelledBy}
+            aria-label={ariaLabel}
             aria-hidden={!open}
             {...(!open ? { inert: '' } : {})}
         >
@@ -123,12 +124,13 @@ const Collapsible = ({
     kicker,
     title,
     preview,
+    panelAriaLabel,
     children
 }) => {
     const { open, toggle } = useSectionCollapse(id, defaultOpen);
     const panelId = `${id}-panel`;
-    const apiRef = useRef({ open, toggle, panelId, lang, kicker, title, preview, id });
-    apiRef.current = { open, toggle, panelId, lang, kicker, title, preview, id };
+    const apiRef = useRef({ open, toggle, panelId, lang, kicker, title, preview, panelAriaLabel, id });
+    apiRef.current = { open, toggle, panelId, lang, kicker, title, preview, panelAriaLabel, id };
     const usedId = useRef(false);
     usedId.current = false;
 
@@ -151,12 +153,18 @@ const Collapsible = ({
 
     const headingId = `${id}-heading`;
 
-    const Panel = useCallback(({ children: body, className }) => {
+    const Panel = useCallback(({ children: body, className, ariaLabel }) => {
         const api = apiRef.current;
         const thisId = usedId.current ? undefined : api.panelId;
         usedId.current = true;
         return (
-            <SectionPanel id={thisId} open={api.open} className={className} ariaLabelledBy={headingId}>
+            <SectionPanel
+                id={thisId}
+                open={api.open}
+                className={className}
+                ariaLabelledBy={headingId}
+                ariaLabel={ariaLabel ?? api.panelAriaLabel}
+            >
                 {body}
             </SectionPanel>
         );

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { fetchLatestPosts, localizePost } from '../blog/loadPosts';
 import Collapsible from './Collapsible';
+import { useLazySectionGate } from './useLazySectionGate';
 
 const COPY = {
     en: {
@@ -28,11 +29,11 @@ const formatDate = (date, lang) => {
     });
 };
 
-const LatestPosts = ({ lang }) => {
-    const t = COPY[lang] || COPY.en;
-    const [posts, setPosts] = useState(null); // null = loading
+const NotesSection = ({ lang, open, Fold, Panel, posts, setPosts, t }) => {
+    const shouldLoad = useLazySectionGate('notes', open);
 
     useEffect(() => {
+        if (!shouldLoad || posts !== null) return undefined;
         let alive = true;
         fetchLatestPosts(3).then((data) => {
             if (alive) setPosts(data);
@@ -40,19 +41,11 @@ const LatestPosts = ({ lang }) => {
         return () => {
             alive = false;
         };
-    }, []);
+    }, [shouldLoad, posts, setPosts]);
 
     if (posts !== null && posts.length === 0) return null;
 
     return (
-        <Collapsible
-            id="notes"
-            lang={lang}
-            kicker={t.eyebrow}
-            title={t.heading}
-            preview={posts ? (lang === 'es' ? `${posts.length} entradas` : `${posts.length} posts`) : undefined}
-        >
-            {({ open, Fold, Panel }) => (
         <section className={`pm-section pm-posts${open ? '' : ' is-collapsed'}`} id="notes">
             <Fold />
             <div className="pm-posts-head pm-fold-reading-head">
@@ -94,6 +87,31 @@ const LatestPosts = ({ lang }) => {
             )}
             </Panel>
         </section>
+    );
+};
+
+const LatestPosts = ({ lang }) => {
+    const t = COPY[lang] || COPY.en;
+    const [posts, setPosts] = useState(null);
+
+    return (
+        <Collapsible
+            id="notes"
+            lang={lang}
+            kicker={t.eyebrow}
+            title={t.heading}
+            preview={posts ? (lang === 'es' ? `${posts.length} entradas` : `${posts.length} posts`) : undefined}
+        >
+            {({ open, Fold, Panel }) => (
+                <NotesSection
+                    lang={lang}
+                    open={open}
+                    Fold={Fold}
+                    Panel={Panel}
+                    posts={posts}
+                    setPosts={setPosts}
+                    t={t}
+                />
             )}
         </Collapsible>
     );

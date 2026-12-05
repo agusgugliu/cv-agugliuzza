@@ -64,6 +64,7 @@ const ProjectsBento = ({ data, lang }) => (
         kicker={data.eyebrow}
         title={plainHeading(data.heading)}
         preview={lang === 'es' ? `${data.items.length} proyectos` : `${data.items.length} projects`}
+        panelAriaLabel={lang === 'es' ? 'Proyectos seleccionados — contenido' : 'Selected projects — content'}
     >
         {({ open, Fold, Panel }) => (
     <section className={`pm-section pm-bento${open ? '' : ' is-collapsed'}`} id="projects">

@@ -73,7 +73,6 @@ const Logo = ({ src, srcDark, theme, domain, name, size = 'md' }) => {
                     className={`pm-logo-img pm-logo-img--${size}`}
                     src={url}
                     alt={name}
-                    title={name}
                     {...imgProps}
                     onError={onErr}
                 />
@@ -87,7 +86,6 @@ const Logo = ({ src, srcDark, theme, domain, name, size = 'md' }) => {
                         className={`pm-logo-img pm-logo-img--${size}`}
                         src={src}
                         alt={name}
-                        title={name}
                         {...imgProps}
                         onError={onErr}
                     />
@@ -101,7 +99,6 @@ const Logo = ({ src, srcDark, theme, domain, name, size = 'md' }) => {
             className={`pm-logo-img pm-logo-img--${size}`}
             src={url}
             alt={name}
-            title={name}
             {...imgProps}
             onError={onErr}
         />
@@ -322,9 +319,10 @@ const InfoBlock = ({ info, lang, variant = 'inline' }) => {
 const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
     const data = lang === 'en' ? portfolioEN : portfolioES;
     const navigate = useNavigate();
-    const [toast, setToast] = useState(null);
     const [cmdOpen, setCmdOpen] = useState(false);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    const mobileMenuBtnRef = useRef(null);
+    const mobileNavRef = useRef(null);
     const [showCredentials, setShowCredentials] = useState(false);
     const [openCredential, setOpenCredential] = useState(null);
     const [openClient, setOpenClient] = useState({ caseIdx: null, clientIdx: null });
@@ -373,6 +371,32 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
             document.removeEventListener('keydown', onKey);
         };
     }, [utilsOpen]);
+
+    useEffect(() => {
+        if (!mobileNavOpen) return undefined;
+        const close = () => setMobileNavOpen(false);
+        const onPointer = (event) => {
+            const target = event.target;
+            if (mobileNavRef.current?.contains(target)) return;
+            if (mobileMenuBtnRef.current?.contains(target)) return;
+            close();
+        };
+        const onScroll = () => close();
+        const onKey = (event) => {
+            if (event.key === 'Escape') {
+                close();
+                mobileMenuBtnRef.current?.focus();
+            }
+        };
+        document.addEventListener('pointerdown', onPointer);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('pointerdown', onPointer);
+            window.removeEventListener('scroll', onScroll);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [mobileNavOpen]);
 
     const trackRef = useRef(null);
     const [laneSegments, setLaneSegments] = useState([]);
@@ -494,29 +518,24 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
             });
         };
 
-        measure();
-        requestAnimationFrame(measure);
-        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+        let measureScheduled = false;
+        const scheduleMeasure = () => {
+            if (measureScheduled) return;
+            measureScheduled = true;
+            requestAnimationFrame(() => {
+                measureScheduled = false;
+                measure();
+            });
+        };
+        scheduleMeasure();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleMeasure) : null;
         if (ro) ro.observe(root);
-        window.addEventListener('resize', measure);
+        window.addEventListener('resize', scheduleMeasure);
         return () => {
             if (ro) ro.disconnect();
-            window.removeEventListener('resize', measure);
+            window.removeEventListener('resize', scheduleMeasure);
         };
     }, [trackGroups, lang, showCredentials]);
-
-    const showToast = (msg) => {
-        setToast(msg);
-        setTimeout(() => setToast(null), 2500);
-    };
-
-    const handleContactClick = (link) => {
-        if (link.label.toLowerCase() === 'email' || link.label.toLowerCase() === 'correo') {
-            navigator.clipboard?.writeText(link.value);
-            showToast(lang === 'en' ? 'Email copied' : 'Email copiado');
-        }
-        window.open(link.href, '_blank');
-    };
 
     const jumpToSection = (id) => {
         expandSection(id);
@@ -563,19 +582,6 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
             <Suspense fallback={null}>
                 <CommandPalette open={cmdOpen} setOpen={setCmdOpen} actions={cmdActions} lang={lang} />
             </Suspense>
-            <AnimatePresence>
-                {toast && (
-                    <motion.div
-                        className="pm-toast"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 20 }}
-                    >
-                        {toast}
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
             <a className="pm-skip-link" href="#main-content">
                 {lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}
             </a>
@@ -621,8 +627,9 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
 
                     <div className="pm-nav-actions">
                         <button
+                            ref={mobileMenuBtnRef}
                             type="button"
-                            className="pm-nav-btn pm-nav-icon pm-nav-menu-btn"
+                            className="pm-nav-btn pm-nav-icon pm-nav-menu-btn pm-tap-target"
                             aria-expanded={mobileNavOpen}
                             aria-controls="pm-mobile-nav"
                             aria-label={lang === 'es' ? 'Menú de secciones' : 'Section menu'}
@@ -633,7 +640,7 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                         <div className="pm-nav-utils-menu" ref={utilsMenuRef}>
                             <button
                                 type="button"
-                                className="pm-nav-btn pm-nav-icon"
+                                className="pm-nav-btn pm-nav-icon pm-tap-target"
                                 aria-expanded={utilsOpen}
                                 aria-haspopup="true"
                                 aria-label={lang === 'es' ? 'Idioma, tema y CV' : 'Language, theme, and CV'}
@@ -646,28 +653,31 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                                 <div className="pm-nav-utils-panel" role="group" aria-label={lang === 'es' ? 'Idioma, tema y CV' : 'Language, theme, and CV'}>
                                     <div className="pm-lang-toggle">
                                         <button
-                                            className={`pm-nav-btn ${lang === 'en' ? 'active' : ''}`}
+                                            type="button"
+                                            className={`pm-nav-btn pm-tap-target ${lang === 'en' ? 'active' : ''}`}
                                             onClick={() => setLang('en')}
                                         >
                                             EN
                                         </button>
                                         <span className="sep">/</span>
                                         <button
-                                            className={`pm-nav-btn ${lang === 'es' ? 'active' : ''}`}
+                                            type="button"
+                                            className={`pm-nav-btn pm-tap-target ${lang === 'es' ? 'active' : ''}`}
                                             onClick={() => setLang('es')}
                                         >
                                             ES
                                         </button>
                                     </div>
                                     <button
-                                        className="pm-nav-btn pm-nav-icon"
+                                        type="button"
+                                        className="pm-nav-btn pm-nav-icon pm-tap-target"
                                         onClick={toggleTheme}
                                         title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                                         aria-label="Toggle theme"
                                     >
                                         {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
                                     </button>
-                                    <button className="pm-nav-btn pm-nav-icon pm-nav-download" onClick={downloadPDF} title="Print / PDF">
+                                    <button type="button" className="pm-nav-btn pm-nav-icon pm-nav-download pm-tap-target" onClick={downloadPDF} title="Print / PDF">
                                         <Download size={15} />
                                     </button>
                                     <button className="pm-mode-pill" onClick={onSwitchToCV}>
@@ -678,14 +688,16 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                         </div>
                         <div className="pm-lang-toggle pm-nav-util">
                             <button
-                                className={`pm-nav-btn ${lang === 'en' ? 'active' : ''}`}
+                                type="button"
+                                className={`pm-nav-btn pm-tap-target ${lang === 'en' ? 'active' : ''}`}
                                 onClick={() => setLang('en')}
                             >
                                 EN
                             </button>
                             <span className="sep">/</span>
                             <button
-                                className={`pm-nav-btn ${lang === 'es' ? 'active' : ''}`}
+                                type="button"
+                                className={`pm-nav-btn pm-tap-target ${lang === 'es' ? 'active' : ''}`}
                                 onClick={() => setLang('es')}
                             >
                                 ES
@@ -700,14 +712,15 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                             <span className="pm-cmdk-chip-key">&#8984;K</span>
                         </button>
                         <button
-                            className="pm-nav-btn pm-nav-icon pm-nav-util"
+                            type="button"
+                            className="pm-nav-btn pm-nav-icon pm-nav-util pm-tap-target"
                             onClick={toggleTheme}
                             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                             aria-label="Toggle theme"
                         >
                             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
                         </button>
-                        <button className="pm-nav-btn pm-nav-icon pm-nav-download pm-nav-util" onClick={downloadPDF} title="Print / PDF">
+                        <button type="button" className="pm-nav-btn pm-nav-icon pm-nav-download pm-nav-util pm-tap-target" onClick={downloadPDF} title="Print / PDF">
                             <Download size={15} />
                         </button>
                         <a
@@ -726,7 +739,7 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                 </div>
             </nav>
             {mobileNavOpen && (
-                <div id="pm-mobile-nav" className="pm-mobile-nav" role="navigation" aria-label={lang === 'es' ? 'Secciones' : 'Sections'}>
+                <div ref={mobileNavRef} id="pm-mobile-nav" className="pm-mobile-nav" role="navigation" aria-label={lang === 'es' ? 'Secciones' : 'Sections'}>
                     <a className="pm-mobile-nav-link" href="#work" onClick={(e) => { smoothScrollTo('work')(e); setMobileNavOpen(false); }}>{data.nav.work}</a>
                     <a className="pm-mobile-nav-link" href="#projects" onClick={(e) => { smoothScrollTo('projects')(e); setMobileNavOpen(false); }}>{data.nav.projects}</a>
                     <a className="pm-mobile-nav-link" href="#skills" onClick={(e) => { smoothScrollTo('skills')(e); setMobileNavOpen(false); }}>{data.nav.skills}</a>
@@ -760,7 +773,7 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                                     src="/assets/photo.webp"
                                     alt="Agustín Gugliuzza"
                                     width="800"
-                                    height="800"
+                                    height="1000"
                                     loading="eager"
                                     fetchPriority="high"
                                 />
@@ -781,7 +794,7 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                                 return (
                                     <a
                                         key={i}
-                                        className="pm-hero-social"
+                                        className="pm-hero-social pm-tap-target"
                                         href={s.href}
                                         target="_blank"
                                         rel="noreferrer"
@@ -1161,7 +1174,7 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                                     const bc = (b) => allCourses.filter((co) => co.band === b).length;
                                     return (
                                         <details className="pm-transcript">
-                                            <summary>
+                                            <summary className="pm-tap-target">
                                                 <span className="pm-transcript-toggle">{lang === 'es' ? 'Ver transcript' : 'View transcript'}</span>
                                                 <span className="pm-transcript-gpa">GPA {c.transcript.gpa}</span>
                                             </summary>
@@ -1590,17 +1603,21 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                     <Panel>
                     <p className="pm-contact-lead">{data.contact.lead}</p>
                     <div className="pm-contact-links">
-                        {data.contact.links.map((l, i) => (
-                            <div
+                        {data.contact.links.map((l, i) => {
+                            const external = /^https?:/i.test(l.href);
+                            return (
+                            <a
                                 key={i}
                                 className="pm-contact-link"
-                                onClick={() => handleContactClick(l)}
+                                href={l.href}
+                                {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                             >
                                 <span className="label">{l.label}</span>
                                 <span className="value">{l.value}</span>
                                 <span className="action">{l.action} &rarr;</span>
-                            </div>
-                        ))}
+                            </a>
+                            );
+                        })}
                     </div>
                     <div className="pm-contact-qr">
                         <img src="/assets/qr-portfolio.svg" alt="QR to agustin-gugliuzza.com" width="112" height="112" loading="lazy" decoding="async" />
@@ -1628,7 +1645,7 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                                 return (
                                     <a
                                         key={i}
-                                        className="pm-footer-social"
+                                        className="pm-footer-social pm-tap-target"
                                         href={s.href}
                                         target="_blank"
                                         rel="noreferrer"
@@ -1639,7 +1656,7 @@ const Portfolio = ({ lang, setLang, theme, toggleTheme, onSwitchToCV }) => {
                                 );
                             })}
                         </div>
-                        <a className="pm-footer-top" href="#top" onClick={smoothScrollTo('top')}>
+                        <a className="pm-footer-top pm-tap-target" href="#top" onClick={smoothScrollTo('top')}>
                             {data.footer.backToTop} &uarr;
                         </a>
                     </div>

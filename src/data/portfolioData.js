@@ -428,7 +428,7 @@ export const portfolioEN = {
         contact: 'Contact'
     },
     hero: {
-        meta: ['Buenos Aires, Argentina', 'Digital Transformation · Strategy · Data · AI Ops'],
+        meta: ['Agustín Gugliuzza · Buenos Aires', 'Digital Transformation · Strategy · Data · AI Ops'],
         credential: 'IE IMBA · Partner, KS Advisory · ex-MicroStrategy BI · IT PM, Life Seguros/Prudential',
         statement: 'I help companies turn digital ambition into {operations} that actually {change}.',
         substatement: 'Strategy first, with the rare edge of being able to build what I propose.',
@@ -1000,7 +1000,7 @@ export const portfolioES = {
         contact: 'Contacto'
     },
     hero: {
-        meta: ['Buenos Aires, Argentina', 'Transformación Digital · Estrategia · Datos · AI Ops'],
+        meta: ['Agustín Gugliuzza · Buenos Aires', 'Transformación Digital · Estrategia · Datos · AI Ops'],
         credential: 'IE IMBA · Socio, KS Advisory · ex-MicroStrategy BI · IT PM, Life Seguros/Prudential',
         statement: 'Ayudo a empresas a convertir la ambición digital en {operación} que de verdad {cambia}.',
         substatement: 'Estrategia primero, con la ventaja rara de poder construir lo que propongo.',

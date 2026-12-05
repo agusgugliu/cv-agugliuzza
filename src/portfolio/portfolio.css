@@ -929,6 +929,7 @@ html {
 .pm-hero-photo img {
     display: block;
     width: 100%;
+    height: auto;
     aspect-ratio: 4 / 5;
     object-fit: cover;
 }
@@ -2574,6 +2575,23 @@ html {
     .pm-credential-brand { min-height: 136px; }
     .pm-credential-result { border-right: 0; border-bottom: 1px solid var(--hairline); }
     .pm-credential-details { grid-column: auto; grid-template-columns: 1fr 1fr; }
+    .pm-case-body h3 {
+        font-size: 1.3rem;
+        margin-bottom: 14px;
+    }
+    .pm-case-meta .stat-value {
+        font-size: 1.8rem;
+    }
+    .pm-case {
+        padding: 20px 0;
+    }
+    .pm-contact-qr {
+        display: none;
+    }
+    .pm-fab-whatsapp {
+        bottom: 92px;
+        right: 18px;
+    }
 }
 
 /* ---------- Logo component (img + fallback chip) ---------- */
@@ -3003,6 +3021,7 @@ html {
 }
 
 .pm-transcript > summary {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -3010,6 +3029,10 @@ html {
     cursor: pointer;
     list-style: none;
     font-size: 0.82rem;
+}
+
+.pm-transcript > summary.pm-tap-target::after {
+    inset: -10px -6px;
 }
 
 .pm-transcript > summary::-webkit-details-marker {
@@ -3398,6 +3421,8 @@ html {
     gap: 24px;
     padding: 22px 0;
     border-bottom: 1px solid var(--hairline);
+    color: inherit;
+    text-decoration: none;
     cursor: pointer;
     transition: padding-left 0.25s;
 }
@@ -3626,6 +3651,9 @@ html {
 
     .pm-mobile-nav-link {
         padding: 8px 10px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
         border-radius: 8px;
         font-size: 0.86rem;
         color: var(--ink);
@@ -3675,8 +3703,10 @@ html {
         padding: 24px 0;
     }
 
-    .pm-contact-link {
-        display: grid;
+.pm-contact-link {
+    color: inherit;
+    text-decoration: none;
+    display: grid;
         grid-template-columns: 1fr;
         gap: 6px 12px;
         align-items: start;
@@ -3695,6 +3725,30 @@ html {
         gap: 12px;
         font-size: 0.75rem;
     }
+}
+
+/* Minimum 44×44 tap targets without changing visible control size. */
+.pm-tap-target {
+    position: relative;
+}
+
+.pm-tap-target::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+}
+
+.pm-lang-toggle .pm-tap-target::after {
+    inset: -9px -6px;
+}
+
+.pm-footer-top.pm-tap-target::after {
+    inset: -10px -8px;
+}
+
+.pm-hero-social.pm-tap-target::after,
+.pm-footer-social.pm-tap-target::after {
+    inset: -14px;
 }
 
 /* ============================================================

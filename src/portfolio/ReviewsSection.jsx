@@ -4,6 +4,7 @@ import { Star, X } from 'lucide-react';
 const loadReviewsClient = () => import('../lib/supabaseClient');
 import { reviewsCopy } from '../data/reviewsData';
 import Collapsible, { plainHeading } from './Collapsible';
+import { useLazySectionGate } from './useLazySectionGate';
 
 // Render a heading string with {highlighted} words in editorial italic.
 const Editorial = ({ text }) => (
@@ -59,15 +60,27 @@ const initialForm = {
     website: '' // honeypot — must stay empty
 };
 
-const ReviewsSection = ({ lang }) => {
-    const t = reviewsCopy[lang] || reviewsCopy.en;
-    const [reviews, setReviews] = useState(null); // null = loading
-    const [open, setOpen] = useState(false);
-    const [form, setForm] = useState(initialForm);
-    const [state, setState] = useState('idle'); // idle | submitting | success | error
-    const [errorMsg, setErrorMsg] = useState('');
+const ReviewsSectionBody = ({
+    lang,
+    expanded,
+    Fold,
+    Panel,
+    t,
+    open,
+    setOpen,
+    form,
+    setForm,
+    state,
+    setState,
+    errorMsg,
+    setErrorMsg,
+    reviews,
+    setReviews
+}) => {
+    const shouldLoad = useLazySectionGate('reviews', expanded);
 
     useEffect(() => {
+        if (!shouldLoad || reviews !== null) return undefined;
         let alive = true;
         (async () => {
             const { supabase, REVIEWS_TABLE } = await loadReviewsClient();
@@ -82,7 +95,7 @@ const ReviewsSection = ({ lang }) => {
         return () => {
             alive = false;
         };
-    }, []);
+    }, [shouldLoad, reviews, setReviews]);
 
     const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -125,14 +138,6 @@ const ReviewsSection = ({ lang }) => {
     };
 
     return (
-        <Collapsible
-            id="reviews"
-            lang={lang}
-            kicker={t.eyebrow}
-            title={plainHeading(t.heading)}
-            preview={t.lead}
-        >
-            {({ open: expanded, Fold, Panel }) => (
         <section className={`pm-section pm-reviews${expanded ? '' : ' is-collapsed'}`} id="reviews">
             <Fold />
             <div className="pm-reviews-head pm-fold-reading-head">
@@ -145,7 +150,7 @@ const ReviewsSection = ({ lang }) => {
             <p className="pm-ai-lead">{t.lead}</p>
 
             {reviews === null ? (
-                <p className="pm-reviews-empty">{t.loading}</p>
+                shouldLoad ? <p className="pm-reviews-empty">{t.loading}</p> : null
             ) : reviews.length === 0 ? (
                 <p className="pm-reviews-empty">{t.empty}</p>
             ) : (
@@ -280,6 +285,43 @@ const ReviewsSection = ({ lang }) => {
                 )}
             </AnimatePresence>
         </section>
+    );
+};
+
+const ReviewsSection = ({ lang }) => {
+    const t = reviewsCopy[lang] || reviewsCopy.en;
+    const [reviews, setReviews] = useState(null); // null = not loaded / loading
+    const [open, setOpen] = useState(false);
+    const [form, setForm] = useState(initialForm);
+    const [state, setState] = useState('idle');
+    const [errorMsg, setErrorMsg] = useState('');
+
+    return (
+        <Collapsible
+            id="reviews"
+            lang={lang}
+            kicker={t.eyebrow}
+            title={plainHeading(t.heading)}
+            preview={t.lead}
+        >
+            {({ open: expanded, Fold, Panel }) => (
+                <ReviewsSectionBody
+                    lang={lang}
+                    expanded={expanded}
+                    Fold={Fold}
+                    Panel={Panel}
+                    t={t}
+                    open={open}
+                    setOpen={setOpen}
+                    form={form}
+                    setForm={setForm}
+                    state={state}
+                    setState={setState}
+                    errorMsg={errorMsg}
+                    setErrorMsg={setErrorMsg}
+                    reviews={reviews}
+                    setReviews={setReviews}
+                />
             )}
         </Collapsible>
     );
